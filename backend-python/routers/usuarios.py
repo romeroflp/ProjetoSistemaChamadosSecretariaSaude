@@ -26,16 +26,16 @@ def _carregar(usuario_id: int) -> dict:
     return usuario
 
 
-# @router.post("", response_model=UsuarioOut, status_code=201)
-# def criar(dados: UsuarioCriar, _: Admin):
-#     if buscar_usuario_por_login(dados.usuario):
-#         raise HTTPException(status_code=409, detail="Nome de usuário já está em uso.")
-#     if buscar_nome_perfil(dados.tipo) is None:
-#         raise HTTPException(status_code=422, detail="Perfil (tipo) inexistente.")
-#     novo_id = criar_usuario(dados.model_dump())
-#     if novo_id is None:
-#         raise HTTPException(status_code=500, detail="Erro ao criar usuário.")
-#     return buscar_usuario(novo_id)
+@router.post("", response_model=UsuarioOut, status_code=201)
+def criar(dados: UsuarioCriar, _: Admin):
+    if buscar_usuario_por_login(dados.usuario):
+        raise HTTPException(status_code=409, detail="Nome de usuário já está em uso.")
+    if buscar_nome_perfil(dados.tipo) is None:
+        raise HTTPException(status_code=422, detail="Perfil (tipo) inexistente.")
+    novo_id = criar_usuario(dados.model_dump())
+    if novo_id is None:
+        raise HTTPException(status_code=500, detail="Erro ao criar usuário.")
+    return buscar_usuario(novo_id)
 
 
 @router.get("", response_model=Pagina[UsuarioOut])
@@ -72,13 +72,13 @@ def atualizar(usuario_id: int, dados: UsuarioAtualizar, _: Admin):
     return buscar_usuario(usuario_id)
 
 
-# @router.delete("/{usuario_id}", status_code=204)
-# def deletar(usuario_id: int, admin: Admin):
-#     _carregar(usuario_id)
-#     if usuario_id == admin["id"]:
-#         raise HTTPException(status_code=400, detail="Você não pode excluir a própria conta.")
-#     if deletar_usuario(usuario_id) == 0:
-#         raise HTTPException(
-#             status_code=409,
-#             detail="Usuário possui chamados ou respostas. Altere o status para 'inativo' em vez de excluir.",
-#         )
+@router.delete("/{usuario_id}", status_code=204)
+def deletar(usuario_id: int, admin: Admin):
+    _carregar(usuario_id)
+    if usuario_id == admin["id"]:
+        raise HTTPException(status_code=400, detail="Você não pode excluir a própria conta.")
+    if deletar_usuario(usuario_id) == 0:
+        raise HTTPException(
+            status_code=409,
+            detail="Usuário possui chamados ou respostas. Altere o status para 'inativo' em vez de excluir.",
+        )

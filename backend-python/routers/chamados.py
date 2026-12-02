@@ -49,15 +49,15 @@ def buscar(chamado_id: int, usuario: UsuarioLogado):
     return carregar_chamado(chamado_id, usuario)
 
 
-# @router.patch("/{chamado_id}", response_model=ChamadoOut)
-# def atualizar(chamado_id: int, dados: ChamadoAtualizar, usuario: Atendente):
-#     carregar_chamado(chamado_id, usuario)
-#     campos = dados.model_dump(exclude_unset=True, exclude_none=True)
-#     if not campos:
-#         raise HTTPException(status_code=400, detail="Nenhum campo para atualizar.")
-#     if atualizar_chamado(chamado_id, campos) == 0:
-#         raise HTTPException(status_code=400, detail="Não foi possível atualizar o chamado.")
-#     return buscar_chamado(chamado_id)
+@router.patch("/{chamado_id}", response_model=ChamadoOut)
+def atualizar(chamado_id: int, dados: ChamadoAtualizar, usuario: Atendente):
+    carregar_chamado(chamado_id, usuario)
+    campos = dados.model_dump(exclude_unset=True, exclude_none=True)
+    if not campos:
+        raise HTTPException(status_code=400, detail="Nenhum campo para atualizar.")
+    if atualizar_chamado(chamado_id, campos) == 0:
+        raise HTTPException(status_code=400, detail="Não foi possível atualizar o chamado.")
+    return buscar_chamado(chamado_id)
 
 
 @router.patch("/{chamado_id}/status", response_model=ChamadoOut)
