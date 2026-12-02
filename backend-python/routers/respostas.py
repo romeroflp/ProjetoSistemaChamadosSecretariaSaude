@@ -1,6 +1,12 @@
 from fastapi import APIRouter, HTTPException
 
-from crud.chamados_respostas_crud import buscar_resposta, criar_resposta, listar_respostas_chamado
+from crud.chamados_respostas_crud import (
+    buscar_resposta,
+    contar_respostas_chamado,
+    criar_resposta,
+    listar_respostas_chamado,
+)
+from paginacao import Pagina, Paginacao, montar_pagina
 from routers.chamados import carregar_chamado
 from schemas import RespostaCriar, RespostaOut
 from security import UsuarioLogado
@@ -8,10 +14,11 @@ from security import UsuarioLogado
 router = APIRouter(prefix="/chamados/{chamado_id}/respostas", tags=["Respostas"])
 
 
-@router.get("", response_model=list[RespostaOut])
-def listar(chamado_id: int, usuario: UsuarioLogado):
+@router.get("", response_model=Pagina[RespostaOut])
+def listar(chamado_id: int, usuario: UsuarioLogado, pag: Paginacao):
     carregar_chamado(chamado_id, usuario)  # garante que o usuário pode ver o chamado
-    return listar_respostas_chamado(chamado_id)
+    itens = listar_respostas_chamado(chamado_id, pag.tamanho, pag.deslocamento)
+    return montar_pagina(itens, contar_respostas_chamado(chamado_id), pag)
 
 
 @router.post("", response_model=RespostaOut, status_code=201)

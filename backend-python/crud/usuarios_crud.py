@@ -1,6 +1,6 @@
 import bcrypt
 import json
-from database.connection import conectar
+from database.connection import conectar, sql_paginacao
 
 
 # Hash usado quando o usuário não existe, para o tempo de resposta do login não revelar isso
@@ -131,12 +131,14 @@ def autenticar_usuario(usuario, senha):
 # 📋 LISTAR TODOS
 # ==========================================================
 
-def listar_usuarios():
+def listar_usuarios(limite=None, deslocamento=0):
     conn = conectar()
     cursor = conn.cursor()
 
+    paginacao, valores = sql_paginacao(limite, deslocamento)
+
     try:
-        cursor.execute("""
+        cursor.execute(f"""
             SELECT
                 u.id,
                 u.nome_completo,
@@ -148,8 +150,9 @@ def listar_usuarios():
             FROM usuarios u
             LEFT JOIN perfis_acesso p
                 ON p.id = u.tipo
-            ORDER BY u.nome_completo
-        """)
+            ORDER BY u.nome_completo, u.id
+            {paginacao}
+        """, tuple(valores))
 
         return cursor.fetchall()
 
@@ -166,12 +169,14 @@ def listar_usuarios():
 # 📋 LISTAR USUÁRIOS ATIVOS
 # ==========================================================
 
-def listar_usuarios_ativos():
+def listar_usuarios_ativos(limite=None, deslocamento=0):
     conn = conectar()
     cursor = conn.cursor()
 
+    paginacao, valores = sql_paginacao(limite, deslocamento)
+
     try:
-        cursor.execute("""
+        cursor.execute(f"""
             SELECT
                 u.id,
                 u.nome_completo,
@@ -184,8 +189,9 @@ def listar_usuarios_ativos():
             LEFT JOIN perfis_acesso p
                 ON p.id = u.tipo
             WHERE u.status = 'ativo'
-            ORDER BY u.nome_completo ASC
-        """)
+            ORDER BY u.nome_completo ASC, u.id
+            {paginacao}
+        """, tuple(valores))
 
         return cursor.fetchall()
 
@@ -526,6 +532,33 @@ def buscar_nome_perfil(perfil_id):
     except Exception as e:
         print("❌ Erro ao buscar perfil:", e)
         return None
+
+    finally:
+        cursor.close()
+        conn.close()
+
+
+# ==========================================================
+# 🔢 CONTAR USUÁRIOS
+# ==========================================================
+
+def contar_usuarios(apenas_ativos=False):
+    conn = conectar()
+    cursor = conn.cursor()
+
+    try:
+        sql = "SELECT COUNT(*) AS total FROM usuarios"
+
+        if apenas_ativos:
+            sql += " WHERE status = 'ativo'"
+
+        cursor.execute(sql)
+
+        return cursor.fetchone()["total"]
+
+    except Exception as e:
+        print("❌ Erro ao contar usuários:", e)
+        return 0
 
     finally:
         cursor.close()

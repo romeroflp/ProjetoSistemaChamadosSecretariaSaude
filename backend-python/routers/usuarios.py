@@ -5,12 +5,14 @@ from crud.usuarios_crud import (
     buscar_nome_perfil,
     buscar_usuario,
     buscar_usuario_por_login,
+    contar_usuarios,
     criar_usuario,
     deletar_usuario,
     listar_perfis_ativos,
     listar_usuarios,
     listar_usuarios_ativos,
 )
+from paginacao import Pagina, Paginacao, montar_pagina
 from schemas import PerfilOut, UsuarioAtualizar, UsuarioCriar, UsuarioOut
 from security import Admin, UsuarioLogado, eh_admin
 
@@ -36,9 +38,11 @@ def _carregar(usuario_id: int) -> dict:
 #     return buscar_usuario(novo_id)
 
 
-# @router.get("", response_model=list[UsuarioOut])
-# def listar(_: Admin, apenas_ativos: bool = False):
-#     return listar_usuarios_ativos() if apenas_ativos else listar_usuarios()
+@router.get("", response_model=Pagina[UsuarioOut])
+def listar(_: Admin, pag: Paginacao, apenas_ativos: bool = False):
+    buscar_lista = listar_usuarios_ativos if apenas_ativos else listar_usuarios
+    itens = buscar_lista(pag.tamanho, pag.deslocamento)
+    return montar_pagina(itens, contar_usuarios(apenas_ativos), pag)
 
 
 @router.get("/perfis", response_model=list[PerfilOut])  # fica antes de /{usuario_id}
@@ -53,19 +57,19 @@ def buscar(usuario_id: int, logado: UsuarioLogado):
     return _carregar(usuario_id)
 
 
-# @router.patch("/{usuario_id}", response_model=UsuarioOut)
-# def atualizar(usuario_id: int, dados: UsuarioAtualizar, _: Admin):
-#     usuario = _carregar(usuario_id)
-#     campos = dados.model_dump(exclude_unset=True, exclude_none=True)
-#     if not campos:
-#         raise HTTPException(status_code=400, detail="Nenhum campo para atualizar.")
-#     if "usuario" in campos and campos["usuario"] != usuario["usuario"] and buscar_usuario_por_login(campos["usuario"]):
-#         raise HTTPException(status_code=409, detail="Nome de usuário já está em uso.")
-#     if "tipo" in campos and buscar_nome_perfil(campos["tipo"]) is None:
-#         raise HTTPException(status_code=422, detail="Perfil (tipo) inexistente.")
-#     if atualizar_usuario(usuario_id, campos) == 0:
-#         raise HTTPException(status_code=400, detail="Não foi possível atualizar o usuário.")
-#     return buscar_usuario(usuario_id)
+@router.patch("/{usuario_id}", response_model=UsuarioOut)
+def atualizar(usuario_id: int, dados: UsuarioAtualizar, _: Admin):
+    usuario = _carregar(usuario_id)
+    campos = dados.model_dump(exclude_unset=True, exclude_none=True)
+    if not campos:
+        raise HTTPException(status_code=400, detail="Nenhum campo para atualizar.")
+    if "usuario" in campos and campos["usuario"] != usuario["usuario"] and buscar_usuario_por_login(campos["usuario"]):
+        raise HTTPException(status_code=409, detail="Nome de usuário já está em uso.")
+    if "tipo" in campos and buscar_nome_perfil(campos["tipo"]) is None:
+        raise HTTPException(status_code=422, detail="Perfil (tipo) inexistente.")
+    if atualizar_usuario(usuario_id, campos) == 0:
+        raise HTTPException(status_code=400, detail="Não foi possível atualizar o usuário.")
+    return buscar_usuario(usuario_id)
 
 
 # @router.delete("/{usuario_id}", status_code=204)

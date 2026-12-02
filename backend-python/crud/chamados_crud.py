@@ -1,4 +1,4 @@
-from database.connection import conectar
+from database.connection import conectar, sql_paginacao
 
 
 # ==========================================================
@@ -56,11 +56,7 @@ def criar_chamado(dados):
 # 📋 LISTAR CHAMADOS
 # ==========================================================
 
-def listar_chamados(solicitante_id=None, status=None):
-    conn = conectar()
-    cursor = conn.cursor()
-
-    # Filtros opcionais: sem argumentos, lista todos (como antes)
+def _filtros_chamados(solicitante_id=None, status=None):
     condicoes = []
     valores = []
 
@@ -73,6 +69,19 @@ def listar_chamados(solicitante_id=None, status=None):
         valores.append(status)
 
     where = ("WHERE " + " AND ".join(condicoes)) if condicoes else ""
+
+    return where, valores
+
+
+def listar_chamados(solicitante_id=None, status=None, limite=None, deslocamento=0):
+    conn = conectar()
+    cursor = conn.cursor()
+
+    where, valores = _filtros_chamados(solicitante_id, status)
+
+    # Paginação: sem limite, lista tudo (como antes)
+    paginacao, extra = sql_paginacao(limite, deslocamento)
+    valores = valores + extra
 
     try:
         cursor.execute(f"""
@@ -104,6 +113,8 @@ def listar_chamados(solicitante_id=None, status=None):
             {where}
 
             ORDER BY c.created_at DESC, c.id DESC
+
+            {paginacao}
         """, tuple(valores))
 
         return cursor.fetchall()
@@ -111,6 +122,33 @@ def listar_chamados(solicitante_id=None, status=None):
     except Exception as e:
         print("❌ Erro ao listar chamados:", e)
         return []
+
+    finally:
+        cursor.close()
+        conn.close()
+
+
+# ==========================================================
+# 🔢 CONTAR CHAMADOS (mesmos filtros da listagem)
+# ==========================================================
+
+def contar_chamados(solicitante_id=None, status=None):
+    conn = conectar()
+    cursor = conn.cursor()
+
+    where, valores = _filtros_chamados(solicitante_id, status)
+
+    try:
+        cursor.execute(
+            f"SELECT COUNT(*) AS total FROM chamados c {where}",
+            tuple(valores)
+        )
+
+        return cursor.fetchone()["total"]
+
+    except Exception as e:
+        print("❌ Erro ao contar chamados:", e)
+        return 0
 
     finally:
         cursor.close()

@@ -1,4 +1,4 @@
-from database.connection import conectar
+from database.connection import conectar, sql_paginacao
 
 
 # ==========================================================
@@ -56,13 +56,15 @@ def criar_resposta(dados):
 # 📋 LISTAR RESPOSTAS DE UM CHAMADO
 # ==========================================================
 
-def listar_respostas_chamado(chamado_id):
+def listar_respostas_chamado(chamado_id, limite=None, deslocamento=0):
     conn = conectar()
     cursor = conn.cursor()
 
+    paginacao, extra = sql_paginacao(limite, deslocamento)
+
     try:
 
-        cursor.execute("""
+        cursor.execute(f"""
             SELECT
                 r.id,
                 r.chamado_id,
@@ -86,7 +88,9 @@ def listar_respostas_chamado(chamado_id):
             WHERE r.chamado_id = ?
 
             ORDER BY r.created_at ASC, r.id ASC
-        """, (chamado_id,))
+
+            {paginacao}
+        """, tuple([chamado_id] + extra))
 
         return cursor.fetchall()
 
@@ -152,5 +156,30 @@ def buscar_resposta(resposta_id):
 
     finally:
 
+        cursor.close()
+        conn.close()
+
+
+# ==========================================================
+# 🔢 CONTAR RESPOSTAS DE UM CHAMADO
+# ==========================================================
+
+def contar_respostas_chamado(chamado_id):
+    conn = conectar()
+    cursor = conn.cursor()
+
+    try:
+        cursor.execute(
+            "SELECT COUNT(*) AS total FROM chamados_respostas WHERE chamado_id = ?",
+            (chamado_id,)
+        )
+
+        return cursor.fetchone()["total"]
+
+    except Exception as e:
+        print("❌ Erro ao contar respostas:", e)
+        return 0
+
+    finally:
         cursor.close()
         conn.close()

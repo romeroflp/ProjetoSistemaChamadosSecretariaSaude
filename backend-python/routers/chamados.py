@@ -5,9 +5,11 @@ from crud.chamados_crud import (
     atualizar_chamado,
     buscar_chamado,
     cancelar_chamado,
+    contar_chamados,
     criar_chamado,
     listar_chamados,
 )
+from paginacao import Pagina, Paginacao, montar_pagina
 from schemas import ChamadoAtualizar, ChamadoCriar, ChamadoOut, StatusChamado, StatusIn
 from security import Atendente, UsuarioLogado, eh_atendente
 
@@ -31,10 +33,15 @@ def criar(dados: ChamadoCriar, usuario: UsuarioLogado):
     return buscar_chamado(novo_id)
 
 
-@router.get("", response_model=list[ChamadoOut])
-def listar(usuario: UsuarioLogado, status: StatusChamado | None = None):
+@router.get("", response_model=Pagina[ChamadoOut])
+def listar(usuario: UsuarioLogado, pag: Paginacao, status: StatusChamado | None = None):
     dono = None if eh_atendente(usuario) else usuario["id"]
-    return listar_chamados(solicitante_id=dono, status=status)
+    itens = listar_chamados(
+        solicitante_id=dono, status=status,
+        limite=pag.tamanho, deslocamento=pag.deslocamento,
+    )
+    total = contar_chamados(solicitante_id=dono, status=status)
+    return montar_pagina(itens, total, pag)
 
 
 @router.get("/{chamado_id}", response_model=ChamadoOut)
@@ -42,21 +49,19 @@ def buscar(chamado_id: int, usuario: UsuarioLogado):
     return carregar_chamado(chamado_id, usuario)
 
 
-@router.patch("/{chamado_id}", response_model=ChamadoOut)
-def atualizar(chamado_id: int, dados: ChamadoAtualizar, usuario: Atendente):
-    carregar_chamado(chamado_id, usuario)
-    campos = dados.model_dump(exclude_unset=True, exclude_none=True)
-    if not campos:
-        raise HTTPException(status_code=400, detail="Nenhum campo para atualizar.")
-    if atualizar_chamado(chamado_id, campos) == 0:
-        raise HTTPException(status_code=400, detail="Não foi possível atualizar o chamado.")
-    return buscar_chamado(chamado_id)
+# @router.patch("/{chamado_id}", response_model=ChamadoOut)
+# def atualizar(chamado_id: int, dados: ChamadoAtualizar, usuario: Atendente):
+#     carregar_chamado(chamado_id, usuario)
+#     campos = dados.model_dump(exclude_unset=True, exclude_none=True)
+#     if not campos:
+#         raise HTTPException(status_code=400, detail="Nenhum campo para atualizar.")
+#     if atualizar_chamado(chamado_id, campos) == 0:
+#         raise HTTPException(status_code=400, detail="Não foi possível atualizar o chamado.")
+#     return buscar_chamado(chamado_id)
 
 
 @router.patch("/{chamado_id}/status", response_model=ChamadoOut)
 def alterar_status(chamado_id: int, dados: StatusIn, usuario: Atendente):
-    # if not eh_atendente(usuario):
-    #     raise HTTPException(status_code=403, detail="Apenas atendentes alteram o status.")
     carregar_chamado(chamado_id, usuario)
     alterar_status_chamado(chamado_id, dados.status)
     return buscar_chamado(chamado_id)
