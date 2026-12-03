@@ -18,3 +18,8 @@ ADMIN_SENHA = os.getenv("ADMIN_SENHA")
 # Nomes de perfis (tabela perfis_acesso) com poderes especiais
 PERFIL_ADMIN = "Administrador"
 PERFIS_ATENDENTES = {"Administrador", "Técnico"}  # veem e tratam todos os chamados
+
+# Hierarquia dos perfis, do menor para o maior poder:
+#   Usuário < Coordenador < Técnico < Administrador
+PERFIL_COORDENADOR = "Coordenador"
+PERFIS_COORDENACAO = {"Coordenador", "Técnico", "Administrador"}  # coordenador ou acima (acessam as visitas)

@@ -61,3 +61,17 @@ def exigir_atendente(usuario: UsuarioLogado) -> dict:
 
 
 Atendente = Annotated[dict, Depends(exigir_atendente)]
+
+
+def eh_coordenador(usuario: dict) -> bool:
+    """Coordenador ou acima (Técnico e Administrador também entram)."""
+    return usuario["perfil"] in config.PERFIS_COORDENACAO
+
+
+def exigir_coordenador(usuario: UsuarioLogado) -> dict:
+    if not eh_coordenador(usuario):
+        raise HTTPException(status_code=403, detail="Acesso restrito a coordenadores, técnicos e administradores.")
+    return usuario
+
+
+Coordenador = Annotated[dict, Depends(exigir_coordenador)]

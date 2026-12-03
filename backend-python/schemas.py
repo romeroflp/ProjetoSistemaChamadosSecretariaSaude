@@ -1,7 +1,7 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, time, timezone
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field, model_validator
 
 
 def _limite_bcrypt(valor: str) -> str:
@@ -120,3 +120,88 @@ class RespostaOut(BaseModel):
     resposta: str
     created_at: DataUtc
     updated_at: DataUtc
+
+
+# ---------- Empréstimos ----------
+# Ajuste as listas de status abaixo para os valores que o seu sistema realmente usa
+StatusEmprestimo = Literal["agendado", "emprestado", "devolvido", "cancelado"]
+Hora = Annotated[str, Field(pattern=r"^([01][0-9]|2[0-3]):[0-5][0-9]$")]  # formato HH:MM
+
+
+class EmprestimoCriar(BaseModel):
+    solicitante: str | None = Field(None, min_length=1, max_length=150)  # se vazio, usa o usuário logado
+    data: date
+    inicio: Hora
+    fim: Hora
+    equipamentos: str = Field(min_length=1)
+    status: StatusEmprestimo = "agendado"
+
+    @model_validator(mode="after")
+    def fim_depois_do_inicio(self):
+        if self.fim <= self.inicio:
+            raise ValueError("O horário de fim deve ser depois do início")
+        return self
+
+
+class EmprestimoAtualizar(BaseModel):
+    solicitante: str | None = Field(None, min_length=1, max_length=150)
+    data: date | None = None
+    inicio: Hora | None = None
+    fim: Hora | None = None
+    equipamentos: str | None = Field(None, min_length=1)
+    status: StatusEmprestimo | None = None
+
+
+class EmprestimoOut(BaseModel):
+    id: int
+    solicitante: str
+    data: date
+    inicio: str
+    fim: str
+    equipamentos: str
+    status: str | None = None
+    created_at: DataUtc | None = None
+    updated_at: DataUtc | None = None
+
+
+# ---------- Visitas ----------
+StatusVisita = Literal["pendente", "em_andamento", "concluida", "cancelada", "agendada"]
+
+
+class VisitaCriar(BaseModel):
+    local: str = Field(min_length=1, max_length=255)
+    data: date
+    horario: time | None = None
+    problema: str | None = None
+    observacoes: str | None = None
+    prioridade: Prioridade = "normal"
+    status: StatusVisita = "pendente"
+
+
+class VisitaAtualizar(BaseModel):
+    local: str | None = Field(None, min_length=1, max_length=255)
+    data: date | None = None
+    horario: time | None = None
+    problema: str | None = None
+    observacoes: str | None = None
+    remarcado: bool | None = None
+    motivo_remarcacao: str | None = None
+    relatorio: str | None = None
+    status: StatusVisita | None = None
+    prioridade: Prioridade | None = None
+
+
+class VisitaOut(BaseModel):
+    id: int
+    local: str
+    data: date
+    horario: time | None = None
+    problema: str | None = None
+    observacoes: str | None = None
+    remarcado: bool = False
+    motivo_remarcacao: str | None = None
+    relatorio: str | None = None
+    status: str | None = None
+    prioridade: str | None = None
+    created_at: DataUtc | None = None
+    updated_at: DataUtc | None = None

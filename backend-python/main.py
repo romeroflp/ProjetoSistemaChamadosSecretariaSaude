@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 import config
 from database.schema import criar_tabelas, semear
-from routers import auth, chamados, respostas, usuarios
+from routers import auth, chamados, emprestimos, respostas, usuarios, visitas
 
 
 @asynccontextmanager
@@ -28,6 +28,8 @@ app.include_router(auth.router)
 app.include_router(usuarios.router)
 app.include_router(chamados.router)
 app.include_router(respostas.router)
+app.include_router(emprestimos.router)
+app.include_router(visitas.router)
 
 
 @app.get("/health", tags=["Saúde"])

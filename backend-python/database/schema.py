@@ -59,6 +59,51 @@ AFTER UPDATE ON chamados_respostas
 BEGIN
     UPDATE chamados_respostas SET updated_at = CURRENT_TIMESTAMP WHERE id = NEW.id;
 END;
+
+-- Datas e horas ficam como texto (ISO): data 'AAAA-MM-DD', horário 'HH:MM:SS'
+CREATE TABLE IF NOT EXISTS emprestimos (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    solicitante   TEXT NOT NULL,
+    data          TEXT NOT NULL,
+    inicio        TEXT NOT NULL,
+    fim           TEXT NOT NULL,
+    equipamentos  TEXT NOT NULL,
+    status        TEXT NOT NULL DEFAULT 'agendado',
+    created_at    TEXT DEFAULT CURRENT_TIMESTAMP,
+    updated_at    TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_emprestimos_data ON emprestimos(data);
+CREATE INDEX IF NOT EXISTS idx_emprestimos_status ON emprestimos(status);
+
+CREATE TRIGGER IF NOT EXISTS trg_emprestimos_updated_at
+AFTER UPDATE ON emprestimos
+BEGIN
+    UPDATE emprestimos SET updated_at = CURRENT_TIMESTAMP WHERE id = NEW.id;
+END;
+
+CREATE TABLE IF NOT EXISTS visitas (
+    id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+    local              TEXT NOT NULL,
+    data               TEXT NOT NULL,
+    horario            TEXT,
+    problema           TEXT,
+    observacoes        TEXT,
+    remarcado          INTEGER DEFAULT 0,
+    motivo_remarcacao  TEXT,
+    relatorio          TEXT,
+    status             TEXT DEFAULT 'pendente',
+    prioridade         TEXT DEFAULT 'normal',
+    created_at         TEXT DEFAULT CURRENT_TIMESTAMP,
+    updated_at         TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_visitas_data ON visitas(data);
+CREATE INDEX IF NOT EXISTS idx_visitas_status ON visitas(status);
+
+CREATE TRIGGER IF NOT EXISTS trg_visitas_updated_at
+AFTER UPDATE ON visitas
+BEGIN
+    UPDATE visitas SET updated_at = CURRENT_TIMESTAMP WHERE id = NEW.id;
+END;
 """
 
 
@@ -85,12 +130,20 @@ def semear():
             cursor.executemany(
                 "INSERT INTO perfis_acesso (nome, menus, submenus) VALUES (?, ?, ?)",
                 [
-                    ("Administrador", json.dumps(["chamados", "usuarios"]), "[]"),
-                    ("Técnico", json.dumps(["chamados"]), "[]"),
-                    ("Usuário", json.dumps(["chamados"]), "[]"),
+                    ("Administrador", json.dumps(["chamados", "emprestimos", "visitas", "usuarios"]), "[]"),
+                    ("Técnico", json.dumps(["chamados", "emprestimos", "visitas"]), "[]"),
+                    ("Coordenador", json.dumps(["chamados", "emprestimos", "visitas"]), "[]"),
+                    ("Usuário", json.dumps(["chamados", "emprestimos"]), "[]"),
                 ],
             )
             conn.commit()
+
+        # Bancos que já existiam não têm o perfil Coordenador: cria só ele, se faltar
+        cursor.execute(
+            "INSERT OR IGNORE INTO perfis_acesso (nome, menus, submenus) VALUES (?, ?, ?)",
+            (config.PERFIL_COORDENADOR, json.dumps(["chamados", "emprestimos", "visitas"]), "[]"),
+        )
+        conn.commit()
 
         cursor.execute("SELECT COUNT(*) AS total FROM usuarios")
         total_usuarios = cursor.fetchone()["total"]
